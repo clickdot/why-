@@ -91,91 +91,33 @@
 | 2026-07-31 | $3,811,780.13 | 22076 | 610 | $-149.40 | $171.55 |
 | 2026-08-01 | $1,341,575.86 | 7632 | 124 | $-20.42 | $60.35 |
 
-### Bot-Configurable Strategy Parameters
+### Trading Strategy Prompts
 
-```yaml
-# ============================================
-# BOT CONFIGURATION: Trader #18
-# ============================================
-# Address: 0xc0734dfc7f6f6cfdec1d51669e85832615e6769c
-# Strategy: Market Maker (mild) | Directional Neutral | Concentrated (2 markets) | Small Size | High Freq / Low WR
-# Source: hanabil.xyz PERPL volume leaderboard
-# Fee Model: Maker pays 0.9009 bps/side | Taker pays 6.9002 bps/side
-# Fee (Open Only): Maker = 0.9009 bps | Taker = 6.9002 bps
-# Fees apply on entry (open) only, zero on exit (close)
+**Trading Strategy Prompt — Market Maker (Mild)**
 
-markets:
-  primary: "BTC-AUSD"
-  all_active: ['BTC-AUSD']
-  trade_counts: {'BTC-AUSD': 50}
-  # Focus on primary market(s) where trader is most active
+This trader primarily provides passive liquidity but occasionally takes when the spread
+is unfavorable or when a quick fill is needed. It is a hybrid of passive making and
+opportunistic taking.
 
-entry:
-  order_type: maker
-  # Maker ratio: 67.5% | Taker ratio: 32.5%
-  side:
-    buy_prob: 49.1%
-    sell_prob: 50.9%
-    preferred: BOTH
-  size:
-    avg_base_qty: 0.002782
-    median_base_qty: 0.002385
-    min_base_qty: 0.000040
-    max_base_qty: 0.007670
-    start_qty: 0.002385  # conservative starting size
-    max_position: 0.023010  # 3x max observed
-    avg_notional: $175.46
-  price:
-    avg_execution: 63059.45
+**Entry Triggers:**
+- Primary mode: posts passive limit orders when spread > 0.3%
+- Switches to taker mode when spread < 0.1% and a fill is needed quickly
+- Enters long when price dips below the VWAP (volume-weighted average price) of the last hour
+- Enters short when price rises above the VWAP of the last hour
+- Scales into positions gradually — starts with 50% of target size, adds more on favorable moves
 
-exit:
-  take_profit:
-    enabled: true
-    target_pct: 0.00%
-    absolute: $0.0000
-  stop_loss:
-    enabled: true
-    max_loss_pct: 0.00%
-    max_loss_abs: $0.0112
-  time_based:
-    max_hold_hours: 0.0
-    no_fill_timeout_min: 30
+**Exit Triggers:**
+- Takes profit at 0.5% gain from entry (tight targets for small-size scalping)
+- Stop loss at 0.3% from entry
+- If inventory builds up (net long or short > 2× avg position), reduces by taking opposite side
+- Rotates between BTC-AUSD and SOL-AUSD — concentrated in 2 markets
 
-risk:
-  max_position_pct: 5.0
-  max_daily_loss_pct: 2.0
-  max_concurrent: 2
-  risk_reward: 0.00x
-  est_max_drawdown: $0.0335
+**Behavioral Notes:**
+- 67.5% maker ratio — mostly passive but willing to take when needed
+- Concentrated in 2 markets (BTC-AUSD, SOL-AUSD) — focused, not diversified
+- High frequency — many small trades, low avg notional ($175)
+- High win rate (9.3%) is misleading — most trades are tiny spread captures
+- Net PnL slightly positive ($8,363) — one of the few profitable strategies in the group
+- The mild maker approach works here because concentrated markets have wider spreads to capture
 
-timing:
-  active_window: 13:00 - 13:00 UTC
-  peak_hour: 13:00 UTC
-  trades_per_hour: 70769.0
-  min_interval_sec: 1
-
-fees:
-  maker_fee_bps: 0.9009
-  taker_fee_bps: 6.9002
-  maker_fee_pct: 0.000090
-  taker_fee_pct: 0.000690
-  # Example: $10,000 notional as taker = $6.9002 per trade
-
-performance:
-  target_win_rate: 9.3%
-  avg_win: $0.0000
-  avg_loss: $0.0112
-  historical_realized_net: $8363.52
-  historical_realized_gross: $8819.37
-  total_fees_paid: $455.85
-
-notes: |
-  Trader #18 — Market Maker (mild) | Directional Neutral | Concentrated (2 markets) | Small Size | High Freq / Low WR
-  Maker ratio: 67.5% (maker pays 0.9009 bps/side)
-  Taker ratio: 32.5% (taker pays 6.9002 bps/side)
-  Win rate: 9.3% (full stats) | Avg win $0.0000 | Avg loss $0.0112
-  Fee (open only): 0.9009 bps (maker) or 6.9002 bps (taker)
-  Bot must pay fees on entry (open) only, zero on exit (close)
-  Active window: 13:00-13:00 UTC | Start qty: 0.002385 BTC
-```
 ---

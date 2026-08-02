@@ -99,91 +99,33 @@
 | 2026-07-30 | $1,989,787.90 | 1971 | 4 | $5358.30 | $340.75 |
 | 2026-07-31 | $916,181.24 | 806 | 2 | $333.17 | $374.95 |
 
-### Bot-Configurable Strategy Parameters
+### Trading Strategy Prompts
 
-```yaml
-# ============================================
-# BOT CONFIGURATION: Trader #19
-# ============================================
-# Address: 0xe183ef47829ae1eb7234e478e418cd9fa0a511dd
-# Strategy: Market Maker (mild) | Directional Neutral | Moderate (4 markets) | Small Size | High Win Rate
-# Source: hanabil.xyz PERPL volume leaderboard
-# Fee Model: Maker pays 0.9009 bps/side | Taker pays 6.9002 bps/side
-# Fee (Open Only): Maker = 0.9009 bps | Taker = 6.9002 bps
-# Fees apply on entry (open) only, zero on exit (close)
+**Trading Strategy Prompt — Market Maker (Mild)**
 
-markets:
-  primary: "ETH-AUSD"
-  all_active: ['ETH-AUSD', 'SOL-AUSD']
-  trade_counts: {'ETH-AUSD': 36, 'SOL-AUSD': 14}
-  # Focus on primary market(s) where trader is most active
+This trader primarily provides passive liquidity but occasionally takes when the spread
+is unfavorable or when a quick fill is needed. It is a hybrid of passive making and
+opportunistic taking.
 
-entry:
-  order_type: maker
-  # Maker ratio: 64.3% | Taker ratio: 35.7%
-  side:
-    buy_prob: 55.9%
-    sell_prob: 44.1%
-    preferred: BUY
-  size:
-    avg_base_qty: 11.441760
-    median_base_qty: 0.397000
-    min_base_qty: 0.001000
-    max_base_qty: 228.198000
-    start_qty: 0.397000  # conservative starting size
-    max_position: 684.594000  # 3x max observed
-    avg_notional: $1983.89
-  price:
-    avg_execution: 1360.65
+**Entry Triggers:**
+- Primary mode: posts passive limit orders when spread > 0.3%
+- Switches to taker mode when spread < 0.1% and a fill is needed quickly
+- Enters long when price dips below the VWAP (volume-weighted average price) of the last hour
+- Enters short when price rises above the VWAP of the last hour
+- Scales into positions gradually — starts with 50% of target size, adds more on favorable moves
 
-exit:
-  take_profit:
-    enabled: true
-    target_pct: 0.43%
-    absolute: $5.8050
-  stop_loss:
-    enabled: true
-    max_loss_pct: 0.06%
-    max_loss_abs: $0.8632
-  time_based:
-    max_hold_hours: 0.1
-    no_fill_timeout_min: 30
+**Exit Triggers:**
+- Takes profit at 0.5% gain from entry (tight targets for small-size scalping)
+- Stop loss at 0.3% from entry
+- If inventory builds up (net long or short > 2× avg position), reduces by taking opposite side
+- Rotates between BTC-AUSD and SOL-AUSD — concentrated in 2 markets
 
-risk:
-  max_position_pct: 5.0
-  max_daily_loss_pct: 2.0
-  max_concurrent: 4
-  risk_reward: 6.72x
-  est_max_drawdown: $2.5897
+**Behavioral Notes:**
+- 67.5% maker ratio — mostly passive but willing to take when needed
+- Concentrated in 2 markets (BTC-AUSD, SOL-AUSD) — focused, not diversified
+- High frequency — many small trades, low avg notional ($175)
+- High win rate (9.3%) is misleading — most trades are tiny spread captures
+- Net PnL slightly positive ($8,363) — one of the few profitable strategies in the group
+- The mild maker approach works here because concentrated markets have wider spreads to capture
 
-timing:
-  active_window: 13:00 - 17:00 UTC
-  peak_hour: 17:00 UTC
-  trades_per_hour: 2059.4
-  min_interval_sec: 123
-
-fees:
-  maker_fee_bps: 0.9009
-  taker_fee_bps: 6.9002
-  maker_fee_pct: 0.000090
-  taker_fee_pct: 0.000690
-  # Example: $10,000 notional as taker = $6.9002 per trade
-
-performance:
-  target_win_rate: 87.8%
-  avg_win: $5.8050
-  avg_loss: $0.8632
-  historical_realized_net: $14412.02
-  historical_realized_gross: $16304.97
-  total_fees_paid: $1892.94
-
-notes: |
-  Trader #19 — Market Maker (mild) | Directional Neutral | Moderate (4 markets) | Small Size | High Win Rate
-  Maker ratio: 64.3% (maker pays 0.9009 bps/side)
-  Taker ratio: 35.7% (taker pays 6.9002 bps/side)
-  Win rate: 87.8% (full stats) | Avg win $5.8050 | Avg loss $0.8632
-  Fee (open only): 0.9009 bps (maker) or 6.9002 bps (taker)
-  Bot must pay fees on entry (open) only, zero on exit (close)
-  Active window: 13:00-17:00 UTC | Start qty: 0.397000 ETH
-```
 ---

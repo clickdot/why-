@@ -79,91 +79,39 @@
 | Paid | $0.000000 |
 | Net | $0.000000 |
 
-### Bot-Configurable Strategy Parameters
+### Trading Strategy Prompts
 
-```yaml
-# ============================================
-# BOT CONFIGURATION: Trader #4
-# ============================================
-# Address: 0x83e026fcca5042899ec5b70eb0d8de9083609219
-# Strategy: Hybrid Maker/Taker | Directional Neutral | Diversified (6 markets) | Small Size | Moderate Win Rate
-# Source: hanabil.xyz PERPL volume leaderboard
-# Fee Model: Maker pays 0.9009 bps/side | Taker pays 6.9002 bps/side
-# Fee (Open Only): Maker = 0.9009 bps | Taker = 6.9002 bps
-# Fees apply on entry (open) only, zero on exit (close)
+**Trading Strategy Prompt — Hybrid Maker/Taker**
 
-markets:
-  primary: "BTC-AUSD"
-  all_active: []
-  trade_counts: {}
-  # Focus on primary market(s) where trader is most active
+This trader dynamically switches between providing passive liquidity (maker) and taking
+aggressive positions (taker) based on current market conditions. It is the most flexible
+strategy type — reading the order book and price action to decide which role to play.
 
-entry:
-  order_type: maker
-  # Maker ratio: 51.8% | Taker ratio: 48.2%
-  side:
-    buy_prob: 51.1%
-    sell_prob: 48.9%
-    preferred: BOTH
-  size:
-    avg_base_qty: 0.000000
-    median_base_qty: 0.000000
-    min_base_qty: 0.000000
-    max_base_qty: 0.000000
-    start_qty: 0.000000  # conservative starting size
-    max_position: 0.000000  # 3x max observed
-    avg_notional: $0.00
-  price:
-    avg_execution: 0.00
+**Entry Triggers — Maker Mode:**
+- Posts passive limit orders when the bid-ask spread is wider than 0.4%
+- Quotes both sides of the book, adjusting every 3 seconds
+- Reduces quote size when volatility spikes (ATR(14) above its 20-period average)
+- Prefers to maker in BTC-AUSD and ETH-AUSD (higher liquidity, tighter spreads)
 
-exit:
-  take_profit:
-    enabled: true
-    target_pct: 0.00%
-    absolute: $0.4591
-  stop_loss:
-    enabled: true
-    max_loss_pct: 0.00%
-    max_loss_abs: $0.0286
-  time_based:
-    max_hold_hours: 0.0
-    no_fill_timeout_min: 30
+**Entry Triggers — Taker Mode:**
+- Crosses the spread to enter when price breaks above/below the 20-period EMA on the 5m chart
+- Enters long on bullish momentum: price > EMA and RSI(14) between 50-70
+- Enters short on bearish momentum: price < EMA and RSI(14) between 30-50
+- Takes when spread is tight (< 0.2%) and volume is surging (1.5× average)
 
-risk:
-  max_position_pct: 5.0
-  max_daily_loss_pct: 2.0
-  max_concurrent: 6
-  risk_reward: 16.05x
-  est_max_drawdown: $0.0858
+**Exit Triggers:**
+- Takes profit at 0.3-0.8% depending on the market (tighter targets in more liquid markets)
+- Stop loss at 1.0-1.5% from entry
+- If maker order gets filled against the trader (adverse fill), immediately takes the opposite
+  side to hedge the position
+- Time-based: no position held longer than 10 minutes
 
-timing:
-  active_window: 0:00 - 23:00 UTC
-  peak_hour: 0:00 UTC
-  trades_per_hour: 9492.4
-  min_interval_sec: 1
+**Behavioral Notes:**
+- Roughly balanced maker/taker split (~40-60%) — adapts to conditions
+- Trades across 3-6 markets depending on the trader
+- Small position sizes ($130-$460 avg notional) — high frequency execution
+- Win rates vary widely (4-60%) depending on how often taker entries catch momentum
+- Most hybrid traders are net-negative after fees — the dual role means paying both maker
+  and taker fees, and the spread capture rarely exceeds the cost of taker entries
 
-fees:
-  maker_fee_bps: 0.9009
-  taker_fee_bps: 6.9002
-  maker_fee_pct: 0.000090
-  taker_fee_pct: 0.000690
-  # Example: $10,000 notional as taker = $6.9002 per trade
-
-performance:
-  target_win_rate: 40.4%
-  avg_win: $0.4591
-  avg_loss: $0.0286
-  historical_realized_net: $-3159.12
-  historical_realized_gross: $4101.82
-  total_fees_paid: $7260.93
-
-notes: |
-  Trader #4 — Hybrid Maker/Taker | Directional Neutral | Diversified (6 markets) | Small Size | Moderate Win Rate
-  Maker ratio: 51.8% (maker pays 0.9009 bps/side)
-  Taker ratio: 48.2% (taker pays 6.9002 bps/side)
-  Win rate: 40.4% (full stats) | Avg win $0.4591 | Avg loss $0.0286
-  Fee (open only): 0.9009 bps (maker) or 6.9002 bps (taker)
-  Bot must pay fees on entry (open) only, zero on exit (close)
-  Active window: 0:00-23:00 UTC | Start qty: 0.000000 BTC
-```
 ---

@@ -101,91 +101,35 @@
 | 2026-07-31 | $4,642,276.77 | 15018 | 42 | $-1622.72 | $272.75 |
 | 2026-08-01 | $991,849.46 | 3303 | 17 | $576.11 | $42.60 |
 
-### Bot-Configurable Strategy Parameters
+### Trading Strategy Prompts
 
-```yaml
-# ============================================
-# BOT CONFIGURATION: Trader #3
-# ============================================
-# Address: 0xa2625becec0c76b90aa2403c503e3fb9063583fd
-# Strategy: Balanced Maker/Taker | Directional Neutral | Diversified (6 markets) | Small Size | Moderate Win Rate
-# Source: hanabil.xyz PERPL volume leaderboard
-# Fee Model: Maker pays 0.9009 bps/side | Taker pays 6.9002 bps/side
-# Fee (Open Only): Maker = 0.9009 bps | Taker = 6.9002 bps
-# Fees apply on entry (open) only, zero on exit (close)
+**Trading Strategy Prompt — Balanced Maker/Taker**
 
-markets:
-  primary: "ETH-AUSD"
-  all_active: ['ETH-AUSD', 'HYPE-AUSD']
-  trade_counts: {'ETH-AUSD': 15, 'HYPE-AUSD': 5}
-  # Focus on primary market(s) where trader is most active
+This trader maintains a roughly balanced ratio of maker and taker orders. It provides
+liquidity when the market is calm and takes liquidity when opportunities arise. The
+strategy is conditionally directional — it has a bias but is not aggressively trending.
 
-entry:
-  order_type: taker
-  # Maker ratio: 26.2% | Taker ratio: 73.8%
-  side:
-    buy_prob: 41.5%
-    sell_prob: 58.5%
-    preferred: SELL
-  size:
-    avg_base_qty: 0.074550
-    median_base_qty: 0.050000
-    min_base_qty: 0.001000
-    max_base_qty: 0.430000
-    start_qty: 0.050000  # conservative starting size
-    max_position: 1.290000  # 3x max observed
-    avg_notional: $53.89
-  price:
-    avg_execution: 1413.28
+**Entry Triggers:**
+- In calm markets (ATR(14) below its 50-period MA): acts as maker, posting limit orders
+  on both sides, capturing the spread
+- In trending markets (ATR(14) above its 50-period MA): switches to taker, entering
+  in the direction of the trend
+- Long bias: enters long when price is above the 50-period SMA on the 15m chart
+- Short bias: enters short when price is below the 50-period SMA on the 15m chart
+- Confirms entries with volume: only takes when 5m volume > 1.2× the 1-hour average
 
-exit:
-  take_profit:
-    enabled: true
-    target_pct: 0.00%
-    absolute: $0.0000
-  stop_loss:
-    enabled: true
-    max_loss_pct: 0.00%
-    max_loss_abs: $0.0148
-  time_based:
-    max_hold_hours: 0.0
-    no_fill_timeout_min: 30
+**Exit Triggers:**
+- Takes profit at 0.5-1.0% gain from entry
+- Stop loss at 0.8-1.2% from entry
+- If the trend reverses (price crosses back across the 50-period SMA), exits immediately
+- If maker orders sit unfilled for > 30 seconds, cancels and re-posts or switches to taker
 
-risk:
-  max_position_pct: 5.0
-  max_daily_loss_pct: 2.0
-  max_concurrent: 6
-  risk_reward: 0.00x
-  est_max_drawdown: $0.0443
+**Behavioral Notes:**
+- Maker ratio varies from 20-40% — more taker than maker, but not exclusively
+- Diversified across 6 markets — spreads risk across BTC, ETH, HYPE, MON, SOL, ZEC
+- Small size ($200-$500 avg notional) — high turnover
+- Moderate win rates (45-57%) — the balanced approach catches more winners than losers
+- Net PnL is negative for most balanced traders — taker fees on trend entries accumulate
+- Trader 10 (Net Long Bias) has a directional lean that slightly improves its PnL
 
-timing:
-  active_window: 13:00 - 13:00 UTC
-  peak_hour: 13:00 UTC
-  trades_per_hour: 342085.0
-  min_interval_sec: 4
-
-fees:
-  maker_fee_bps: 0.9009
-  taker_fee_bps: 6.9002
-  maker_fee_pct: 0.000090
-  taker_fee_pct: 0.000690
-  # Example: $10,000 notional as taker = $6.9002 per trade
-
-performance:
-  target_win_rate: 57.4%
-  avg_win: $0.0000
-  avg_loss: $0.0148
-  historical_realized_net: $40963.87
-  historical_realized_gross: $47578.61
-  total_fees_paid: $6614.74
-
-notes: |
-  Trader #3 — Balanced Maker/Taker | Directional Neutral | Diversified (6 markets) | Small Size | Moderate Win Rate
-  Maker ratio: 26.2% (maker pays 0.9009 bps/side)
-  Taker ratio: 73.8% (taker pays 6.9002 bps/side)
-  Win rate: 57.4% (full stats) | Avg win $0.0000 | Avg loss $0.0148
-  Fee (open only): 0.9009 bps (maker) or 6.9002 bps (taker)
-  Bot must pay fees on entry (open) only, zero on exit (close)
-  Active window: 13:00-13:00 UTC | Start qty: 0.050000 ETH
-```
 ---
